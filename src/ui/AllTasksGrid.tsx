@@ -23,7 +23,9 @@ export default function AllTasksGrid({ tasks, entries, days, onCellClick }: {
         {days.map((d, i) => (
           <Fragment key={d}>
             {(i === 0 || d.endsWith('-01')) && (
-              <div className="month-sep" data-testid="month-sep" role="row">{`${d.slice(0, 4)} / ${d.slice(5, 7)}`}</div>
+              <div role="row">
+                <div role="cell" className="month-sep" data-testid="month-sep">{`${d.slice(0, 4)} / ${d.slice(5, 7)}`}</div>
+              </div>
             )}
             <div role="row" className="grid-row" data-testid="grid-row" data-date={d}>
               <div role="rowheader" className="grid-date">{`${d.slice(5, 7)}/${d.slice(8, 10)} ${weekdayLabel(d)}`}</div>

@@ -96,3 +96,19 @@ test('deleted task entries do not stretch the "all" range', async () => {
   renderAt('/view?v=grid&r=all', routes);
   await vi.waitFor(() => expect(screen.getAllByTestId('grid-row')[0].dataset.date).toBe('2026-11-01'));
 });
+test('grid rows keep a fixed cell count; month separator is one full-width cell', async () => {
+  await createTask(run, '2026-09-01');
+  await createTask({ name: '閱讀', color: '#000', kind: 'binary' }, '2026-09-01');
+  renderAt('/view?v=grid&r=3m', routes);
+  await screen.findAllByTestId('grid-row');
+  const table = screen.getByRole('table');
+  // 每個直接子元素都是 display: contents 的列：裡面的元素才是真正的格子
+  for (const row of Array.from(table.children) as HTMLElement[]) {
+    expect(row.getAttribute('role')).toBe('row');
+    const cells = Array.from(row.children);
+    const isSep = row.querySelector('[data-testid="month-sep"]') !== null;
+    expect(cells).toHaveLength(isSep ? 1 : 1 + 2);
+    // 列本身不可以直接含文字（文字會變成多出來的一格）
+    expect(Array.from(row.childNodes).every((n) => n.nodeType === Node.ELEMENT_NODE)).toBe(true);
+  }
+});
