@@ -8,9 +8,10 @@ import { useScrollToBottom } from './useScrollToBottom';
 export const WEEK_HEAD = ['一', '二', '三', '四', '五', '六', '日'];
 
 /** 多月堆疊月曆；cellColor 決定每格顏色（null = 留白），供單一任務與總覽共用。 */
-export function MonthStack({ months, range, label, cellColor, hasNote, onCellClick }: {
+export function MonthStack({ months, range, label, cellColor, hasNote, cellData, onCellClick }: {
   months: YearMonth[]; range: DateRange; label: (d: DateStr) => string;
-  cellColor: (d: DateStr) => string | null; hasNote?: (d: DateStr) => boolean; onCellClick: (d: DateStr) => void;
+  cellColor: (d: DateStr) => string | null; hasNote?: (d: DateStr) => boolean;
+  cellData?: (d: DateStr) => Record<string, string>; onCellClick: (d: DateStr) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useScrollToBottom(ref, [months.length, range.start]);
@@ -34,6 +35,7 @@ export function MonthStack({ months, range, label, cellColor, hasNote, onCellCli
                         <button
                           type="button" aria-label={label(d)} className="cell cal-day"
                           style={{ background: color ?? 'transparent' }} onClick={() => onCellClick(d)}
+                          {...cellData?.(d)}
                         >
                           <span className="day-num">{Number(d.slice(8))}</span>
                           {hasNote?.(d) && <span className="note-dot" />}

@@ -6,6 +6,7 @@ import { entryKey, type DateStr } from '../domain/types';
 import { db } from '../store/db';
 import AllTasksGrid from './AllTasksGrid';
 import DayDetail from './DayDetail';
+import OverviewCalendar from './OverviewCalendar';
 import TaskCalendar from './TaskCalendar';
 
 const RANGES: { r: RangePreset; label: string }[] = [
@@ -66,13 +67,13 @@ export default function ViewPage() {
         : mode === 'task' ? (
           <TaskCalendar task={single!} entries={data.entries} months={monthsInRange(data.range)} range={data.range} onCellClick={setDetail} />
         ) : mode === 'overview' ? (
-          <p className="hint">總覽（建置中）</p>
+          <OverviewCalendar tasks={data.tasks} entries={data.entries} months={monthsInRange(data.range)} range={data.range} onCellClick={setDetail} />
         ) : (
           <AllTasksGrid tasks={visible} entries={data.entries} days={daysInRange(data.range)} onCellClick={setDetail} />
         )}
 
       {detail && (
-        <DayDetail date={detail} tasks={single ? [single] : visible} entries={data.entries} onClose={() => setDetail(null)} />
+        <DayDetail date={detail} tasks={single ? [single] : mode === 'overview' ? data.tasks : visible} entries={data.entries} onClose={() => setDetail(null)} />
       )}
     </div>
   );
