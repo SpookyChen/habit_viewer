@@ -6,12 +6,9 @@ import SettingsPage from './ui/SettingsPage';
 import TaskEditor from './ui/TaskEditor';
 import TasksPage from './ui/TasksPage';
 import TodayPage from './ui/TodayPage';
+import ViewPage from './ui/ViewPage';
 import SyncBadge from './ui/SyncBadge';
 import './App.css';
-
-function Placeholder({ title }: { title: string }) {
-  return <h1>{title}</h1>;
-}
 
 const TABS = [
   { to: '/', label: '今天' },
@@ -43,7 +40,7 @@ export default function App() {
         <main className="app-main">
           <Routes>
             <Route path="/" element={<TodayPage />} />
-            <Route path="/view" element={<Placeholder title="檢視" />} />
+            <Route path="/view" element={<ViewPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/new" element={<TaskEditor />} />
             <Route path="/tasks/:id" element={<TaskEditor />} />

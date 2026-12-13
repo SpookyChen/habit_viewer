@@ -66,3 +66,33 @@ button.link { border: 0; background: none; color: var(--accent); min-height: 32p
 .note-btn.filled { background: var(--text); color: #fff; }
 textarea.note { width: 100%; margin-top: 8px; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
 .note-preview { margin: 6px 0 0; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+.view-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.view-controls select { font-size: 16px; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--surface); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; min-height: 36px; padding: 0 10px; font-size: 14px; }
+.seg button.on { background: var(--text); color: #fff; }
+.grid-scroll { max-height: calc(100dvh - 210px - env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.grid { display: grid; width: max-content; }
+.grid > [role=row] { display: contents; }
+.grid-head > * { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.grid-th { font-size: 12px; padding: 6px 2px; text-align: center; border-bottom: 3px solid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid-date { position: sticky; left: 0; z-index: 1; background: var(--surface); font-size: 12px; color: var(--muted); padding: 0 6px; display: flex; align-items: center; font-variant-numeric: tabular-nums; }
+.grid-head .grid-date { z-index: 3; }
+.month-sep { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 8px 6px 2px; position: sticky; left: 0; }
+.grid-cell { padding: 2px; }
+.cell { position: relative; width: 100%; height: 28px; min-height: 0; border: 0; border-radius: 4px; padding: 0; }
+.note-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: #0f172a; opacity: .7; }
+.month { padding: 8px; }
+.month h3 { font-size: 14px; margin: 4px 0 6px; color: var(--muted); }
+.cal { display: grid; gap: 3px; }
+.cal-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-head { font-size: 12px; text-align: center; color: var(--muted); }
+.cal-cell { aspect-ratio: 1; }
+.cal-day { height: 100%; display: flex; align-items: flex-start; justify-content: flex-start; padding: 3px; outline: 1px solid var(--line); }
+.day-num { font-size: 11px; color: #334155; }
+.sheet-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+.sheet { background: var(--surface); width: 100%; max-width: 560px; border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); max-height: 75dvh; overflow: auto; }
+.sheet h2 { margin: 0; font-size: 18px; }
+.detail-list { list-style: none; padding: 0; margin: 10px 0 0; }
+.detail-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.detail-list .note-preview { flex-basis: 100%; }
