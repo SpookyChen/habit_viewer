@@ -1,4 +1,4 @@
-import { BINARY_LEVELS, DEFAULT_CHOICE_LEVELS, validateTaskInput } from '../domain/levels';
+import { BINARY_LEVELS, DEFAULT_CHOICE_LEVELS, roundToStep, validateTaskInput } from '../domain/levels';
 import { yearOf } from '../domain/dates';
 import { entryKey, type DateStr, type Entry, type Stamp, type Task, type TaskInput } from '../domain/types';
 import { Clock, type ClockState } from '../sync/hlc';
@@ -175,6 +175,19 @@ export async function setEntryLevel(taskId: string, date: DateStr, v: { value?: 
       if (v.value !== undefined) next.value = v.value;
       if (v.levelId !== undefined) next.levelId = v.levelId;
       await db.entries.put(next);
+    },
+  );
+}
+
+/** +/− 用：在 transaction 內讀取當下的值再加減，連續點擊或剛輸入完的值都不會被舊值覆蓋。 */
+export async function bumpEntryValue(taskId: string, date: DateStr, delta: number, step: number): Promise<void> {
+  await localWrite(
+    () => [entriesPath(date)],
+    async (now) => {
+      const key = entryKey(taskId, date);
+      const cur = await db.entries.get(key);
+      const value = Math.max(0, roundToStep((cur?.value ?? 0) + delta, step));
+      await db.entries.put({ ...(cur ?? { key, taskId, date }), value, valueAt: now() });
     },
   );
 }

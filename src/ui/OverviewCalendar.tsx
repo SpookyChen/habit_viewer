@@ -1,7 +1,7 @@
 import { OVERVIEW_COLORS } from '../domain/colors';
 import type { DateRange, YearMonth } from '../domain/dates';
 import { dayScore, scoreBucket } from '../domain/score';
-import type { DateStr, Entry, Task } from '../domain/types';
+import { entryKey, type DateStr, type Entry, type Task } from '../domain/types';
 import { MonthStack } from './TaskCalendar';
 
 export default function OverviewCalendar({ tasks, entries, months, range, onCellClick }: {
@@ -18,6 +18,7 @@ export default function OverviewCalendar({ tasks, entries, months, range, onCell
           return b === null ? null : OVERVIEW_COLORS[b];
         }}
         cellData={(d) => ({ 'data-bucket': String(bucket(d) ?? 'none') })}
+        hasNote={(d) => tasks.some((t) => !!entries.get(entryKey(t.id, d))?.note)}
       />
       <div className="legend" data-testid="overview-legend">
         <span>少</span>

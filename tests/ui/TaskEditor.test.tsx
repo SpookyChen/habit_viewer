@@ -102,3 +102,32 @@ test('delete task needs inline confirmation', async () => {
   await screen.findByRole('heading', { name: '任務列表' });
   expect((await db.tasks.get(t.id))!.deleted).toBe(true);
 });
+test('saving only sends locally changed fields (keeps newer synced fields)', async () => {
+  const t = await createTask(numInput, '2026-12-01');
+  const u = userEvent.setup();
+  renderAt(`/tasks/${t.id}`, routes);
+  const name = await screen.findByDisplayValue('跑步');
+  // 編輯頁開著時，另一台裝置改了顏色並同步進來
+  await db.tasks.update(t.id, { color: '#ef4444' });
+  await u.clear(name);
+  await u.type(name, '慢跑');
+  await u.click(screen.getByRole('button', { name: '儲存' }));
+  await screen.findByRole('heading', { name: '任務列表' });
+  expect(await db.tasks.get(t.id)).toMatchObject({ name: '慢跑', color: '#ef4444' });
+});
+test('deleting an existing choice level always asks for a replacement', async () => {
+  const t = await createTask({ name: '品質', color: '#000', kind: 'choice', levels: [L('n', '無'), L('m', '中'), L('h', '高')] }, '2026-12-01');
+  const u = userEvent.setup();
+  renderAt(`/tasks/${t.id}`, routes);
+  await u.click(await screen.findByRole('button', { name: '刪除等級 中' }));
+  await u.click(screen.getByRole('button', { name: '確定刪除等級' }));
+  await vi.waitFor(async () => expect((await db.tasks.get(t.id))!.levelRedirects).toEqual({ m: 'n' }));
+});
+test('a level added in this edit session can be removed directly', async () => {
+  const u = userEvent.setup();
+  renderAt('/tasks/new', routes);
+  await u.click(screen.getByLabelText('程度'));
+  await u.click(screen.getByRole('button', { name: '刪除等級 中' }));
+  expect(screen.queryByRole('button', { name: '確定刪除等級' })).toBeNull();
+  expect(screen.getAllByLabelText(/^等級名稱/)).toHaveLength(3);
+});

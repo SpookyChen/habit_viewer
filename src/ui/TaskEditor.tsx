@@ -25,7 +25,6 @@ export default function TaskEditor() {
   const [step, setStep] = useState('1');
   const [bounds, setBounds] = useState<string[]>([]);
   const [levels, setLevels] = useState<Level[]>(DEFAULT_CHOICE_LEVELS);
-  const [usedLevels, setUsedLevels] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<{ id: string; to: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -43,8 +42,6 @@ export default function TaskEditor() {
         setStep(String(t.step ?? 1));
         setBounds((t.bounds ?? []).map(String));
         if (t.kind === 'choice' && t.levels) setLevels(t.levels);
-        const ents = await db.entries.where('taskId').equals(id).toArray();
-        setUsedLevels(new Set(ents.map((e) => e.levelId).filter((x): x is string => !!x)));
       }
       setLoaded(true);
     })();
@@ -66,8 +63,13 @@ export default function TaskEditor() {
     if (error) return;
     try {
       if (existing) {
-        const { kind: _k, ...patch } = input;
-        await updateTask(existing.id, patch);
+        // 只送出這次實際改過的欄位，避免用開啟頁面時的舊值蓋掉其他裝置同步來的修改
+        const { kind: _k, ...fields } = input;
+        const patch: Partial<Omit<TaskInput, 'kind'>> = {};
+        for (const k of Object.keys(fields) as (keyof typeof fields)[]) {
+          if (JSON.stringify(fields[k]) !== JSON.stringify(existing[k])) Object.assign(patch, { [k]: fields[k] });
+        }
+        if (Object.keys(patch).length) await updateTask(existing.id, patch);
       } else {
         await createTask(input, todayStr());
       }
@@ -86,7 +88,8 @@ export default function TaskEditor() {
   }
 
   function askRemove(l: Level, i: number) {
-    if (existing && usedLevels.has(l.id)) setRemoving({ id: l.id, to: levels[i - 1].id });
+    // 已儲存過的等級一律要指定替代等級：其他裝置可能有尚未同步的紀錄用到它
+    if (existing?.levels?.some((x) => x.id === l.id)) setRemoving({ id: l.id, to: levels[i - 1].id });
     else setLevels(levels.filter((x) => x.id !== l.id));
   }
 
@@ -180,7 +183,7 @@ export default function TaskEditor() {
             ))}
             {removing && (
               <div className="notice warn">
-                這個等級已有紀錄。
+                刪除這個等級：其他裝置上用到它的紀錄也會一併改成：
                 <label>
                   舊紀錄改為
                   <select value={removing.to} onChange={(e) => setRemoving({ ...removing, to: e.target.value })}>

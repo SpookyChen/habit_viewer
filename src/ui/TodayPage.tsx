@@ -3,11 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { taskPalette } from '../domain/colors';
 import { addDays, todayStr, weekdayLabel } from '../domain/dates';
-import { BINARY_LEVELS, levelIndex, roundToStep } from '../domain/levels';
+import { BINARY_LEVELS, levelIndex } from '../domain/levels';
 import { isTaskActiveOn } from '../domain/score';
 import { entryKey, type DateStr, type Entry, type Task } from '../domain/types';
 import { db } from '../store/db';
-import { setEntryLevel, setEntryNote } from '../store/repo';
+import { bumpEntryValue, setEntryLevel, setEntryNote } from '../store/repo';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -29,7 +29,7 @@ function NumberControl({ task, entry, date }: { task: Task; entry?: Entry; date:
     }
     if (n !== value || !entry) void setEntryLevel(task.id, date, { value: n });
   };
-  const bump = (dir: 1 | -1) => void setEntryLevel(task.id, date, { value: Math.max(0, roundToStep(value + dir * step, step)) });
+  const bump = (dir: 1 | -1) => void bumpEntryValue(task.id, date, dir * step, step);
 
   return (
     <div className="num-control">

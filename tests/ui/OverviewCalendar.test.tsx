@@ -55,3 +55,12 @@ test('archived task still counts on days before it was archived', async () => {
   await vi.waitFor(() => expect(cell.dataset.bucket).toBe('4'));
   expect(screen.getByRole('button', { name: '總覽 2026-12-11' }).dataset.bucket).toBe('none');
 });
+test('overview shows note dot when any task has a note', async () => {
+  const { setEntryNote } = await import('../../src/store/repo');
+  const a = await createTask({ name: 'A', color: '#000', kind: 'binary' }, '2026-12-01');
+  await setEntryNote(a.id, '2026-12-05', '備註');
+  renderAt('/view?v=overview&r=1m', routes);
+  const cell = await screen.findByRole('button', { name: '總覽 2026-12-05' });
+  await vi.waitFor(() => expect(cell.querySelector('.note-dot')).not.toBeNull());
+  expect(screen.getByRole('button', { name: '總覽 2026-12-06' }).querySelector('.note-dot')).toBeNull();
+});

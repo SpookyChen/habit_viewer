@@ -87,3 +87,12 @@ test('range buttons update the url state', async () => {
   await vi.waitFor(() => expect(screen.getAllByTestId('grid-row')[0].dataset.date).toBe('2025-01-01'));
   expect(rows.length).toBeGreaterThan(0);
 });
+test('deleted task entries do not stretch the "all" range', async () => {
+  const { deleteTask } = await import('../../src/store/repo');
+  const old = await createTask(run, '2024-01-01');
+  await setEntryLevel(old.id, '2024-03-01', { value: 1 });
+  await deleteTask(old.id);
+  await createTask(run, '2026-11-15');
+  renderAt('/view?v=grid&r=all', routes);
+  await vi.waitFor(() => expect(screen.getAllByTestId('grid-row')[0].dataset.date).toBe('2026-11-01'));
+});

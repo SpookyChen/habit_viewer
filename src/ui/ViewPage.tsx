@@ -29,7 +29,8 @@ export default function ViewPage() {
   const today = todayStr();
   const data = useLiveQuery(async () => {
     const tasks = (await db.tasks.toArray()).filter((t) => !t.deleted).sort((a, b) => a.order - b.order);
-    const firstEntry = await db.entries.orderBy('date').first();
+    const live = new Set(tasks.map((t) => t.id));
+    const firstEntry = await db.entries.orderBy('date').filter((e) => live.has(e.taskId)).first();
     const earliest = [today, firstEntry?.date, ...tasks.map((t) => t.createdDate)]
       .filter((x): x is string => !!x).sort()[0];
     const range = rangeFor(r, today, earliest);

@@ -117,3 +117,20 @@ test('archived task not listed; task created later not listed on earlier day', a
   expect(await screen.findByText('新習慣')).toBeInTheDocument();
   expect(screen.queryByText('舊習慣')).toBeNull();
 });
+test('typing then tapping + adds to the typed value', async () => {
+  const t = await createTask(water, '2026-12-01');
+  const u = userEvent.setup();
+  renderAt('/', routes);
+  const input = await screen.findByLabelText('喝水 數值');
+  await u.clear(input);
+  await u.type(input, '2');
+  await u.click(screen.getByRole('button', { name: '喝水 加' }));
+  await vi.waitFor(async () => expect(await val(t.id)).toBe(2.5));
+});
+test('rapid + taps all count', async () => {
+  const t = await createTask(water, '2026-12-01');
+  renderAt('/', routes);
+  const plus = await screen.findByRole('button', { name: '喝水 加' });
+  plus.click(); plus.click(); plus.click();
+  await vi.waitFor(async () => expect(await val(t.id)).toBe(1.5));
+});
