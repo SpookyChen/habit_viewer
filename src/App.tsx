@@ -5,6 +5,7 @@ import { loadSettings } from './store/settings';
 import SettingsPage from './ui/SettingsPage';
 import TaskEditor from './ui/TaskEditor';
 import TasksPage from './ui/TasksPage';
+import TodayPage from './ui/TodayPage';
 import SyncBadge from './ui/SyncBadge';
 import './App.css';
 
@@ -41,7 +42,7 @@ export default function App() {
         </header>
         <main className="app-main">
           <Routes>
-            <Route path="/" element={<Placeholder title="今天" />} />
+            <Route path="/" element={<TodayPage />} />
             <Route path="/view" element={<Placeholder title="檢視" />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/new" element={<TaskEditor />} />
