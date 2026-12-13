@@ -4,7 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 // Node 25 內建的 localStorage（未指定檔案時無法使用）會蓋掉 jsdom 的版本；測試中改用記憶體實作。
-if (typeof globalThis.localStorage?.clear !== 'function') {
+if (typeof window !== 'undefined' && typeof globalThis.localStorage?.clear !== 'function') {
   const store = new Map<string, string>();
   const mem: Storage = {
     get length() { return store.size; },

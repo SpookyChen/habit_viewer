@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { db } from './store/db';
 import { loadSettings } from './store/settings';
+import InstallHint from './ui/InstallHint';
 import SettingsPage from './ui/SettingsPage';
 import TaskEditor from './ui/TaskEditor';
 import TasksPage from './ui/TasksPage';
@@ -37,6 +38,7 @@ export default function App() {
         <header className="app-header">
           <SyncBadge />
         </header>
+        <InstallHint />
         <main className="app-main">
           <Routes>
             <Route path="/" element={<TodayPage />} />
