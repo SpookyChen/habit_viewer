@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { taskPalette } from '../domain/colors';
 import { addDays, todayStr, weekdayLabel } from '../domain/dates';
 import { BINARY_LEVELS, levelIndex } from '../domain/levels';
-import { isTaskActiveOn } from '../domain/score';
 import { entryKey, type DateStr, type Entry, type Task } from '../domain/types';
 import { db } from '../store/db';
 import { bumpEntryValue, setEntryLevel, setEntryNote } from '../store/repo';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** 今天頁要列出的任務：可補填建立日之前的日子，所以不看建立日；已刪除、封存日當天及之後不列。 */
+function listedOn(t: Task, date: DateStr): boolean {
+  return !t.deleted && !(t.archivedDate && date >= t.archivedDate);
+}
+
 function NumberControl({ task, entry, date }: { task: Task; entry?: Entry; date: DateStr }) {
   const value = entry?.value ?? 0;
   const step = task.step ?? 1;
   const [text, setText] = useState(String(value));
   const [editing, setEditing] = useState(false);
+  // 點進輸入框就全選，直接打字即可蓋掉原值。滑鼠／觸控放開時瀏覽器會把選取改成游標，所以擋掉聚焦後的第一次放開。
+  const justFocused = useRef(false);
   useEffect(() => {
     if (!editing) setText(String(value));
   }, [value, editing]);
@@ -36,7 +42,16 @@ function NumberControl({ task, entry, date }: { task: Task; entry?: Entry; date:
       <button type="button" aria-label={`${task.name} 減`} onClick={() => bump(-1)}>−</button>
       <input
         aria-label={`${task.name} 數值`} inputMode="decimal" value={text}
-        onFocus={() => setEditing(true)} onChange={(e) => setText(e.target.value)} onBlur={commit}
+        onFocus={(e) => {
+          setEditing(true);
+          justFocused.current = true;
+          e.currentTarget.select();
+        }}
+        onMouseUp={(e) => {
+          if (justFocused.current) e.preventDefault();
+          justFocused.current = false;
+        }}
+        onChange={(e) => setText(e.target.value)} onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
       {task.unit && <span className="unit">{task.unit}</span>}
@@ -117,7 +132,7 @@ export default function TodayPage() {
   const title = date === today ? `今天 ${md}` : md;
   const tasks = data
     ? data.tasks
-        .filter((t) => isTaskActiveOn(t, date, data.entries.has(entryKey(t.id, date))))
+        .filter((t) => listedOn(t, date))
         .sort((a, b) => a.order - b.order)
     : [];
 

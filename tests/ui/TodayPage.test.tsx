@@ -37,7 +37,7 @@ test('+ increments by step and updates swatch level', async () => {
   await u.click(screen.getByRole('button', { name: '喝水 加' }));
   await vi.waitFor(async () => expect(await val(t.id)).toBe(3));
   await vi.waitFor(() => expect(screen.getByTestId('swatch-喝水').dataset.level).toBe('2'));
-  expect(screen.getByLabelText('喝水 數值')).toHaveValue('3');
+  await vi.waitFor(() => expect(screen.getByLabelText('喝水 數值')).toHaveValue('3'));
 });
 test('− never goes below 0', async () => {
   const t = await createTask(water, '2026-12-01');
@@ -109,13 +109,31 @@ test('future or malformed date falls back to today', async () => {
   renderAt('/?date=2027-01-01', routes);
   expect(await screen.findByRole('heading', { name: '今天 12/13 (日)' })).toBeInTheDocument();
 });
-test('archived task not listed; task created later not listed on earlier day', async () => {
+test('archived task not listed', async () => {
   const a = await createTask({ name: '舊習慣', color: '#000', kind: 'binary' }, '2026-12-01');
   await archiveTask(a.id, '2026-12-10');
   await createTask({ name: '新習慣', color: '#000', kind: 'binary' }, '2026-12-12');
   renderAt('/', routes);
   expect(await screen.findByText('新習慣')).toBeInTheDocument();
   expect(screen.queryByText('舊習慣')).toBeNull();
+});
+test('task can be backfilled on a day before it was created', async () => {
+  const t = await createTask({ name: '新習慣', color: '#000', kind: 'binary' }, '2026-12-12');
+  const u = userEvent.setup();
+  renderAt('/?date=2026-11-01', routes);
+  await u.click(await screen.findByRole('button', { name: '新習慣 有' }));
+  await vi.waitFor(async () => expect((await db.entries.get(entryKey(t.id, '2026-11-01')))?.levelId).toBeDefined());
+});
+test('focusing the number input selects it so typing replaces the value', async () => {
+  const t = await createTask(water, '2026-12-01');
+  await setEntryLevel(t.id, '2026-12-13', { value: 2.5 });
+  const u = userEvent.setup();
+  renderAt('/', routes);
+  const input = await screen.findByDisplayValue('2.5');
+  await u.click(input);
+  await u.keyboard('7');
+  await u.tab();
+  await vi.waitFor(async () => expect(await val(t.id)).toBe(7));
 });
 test('typing then tapping + adds to the typed value', async () => {
   const t = await createTask(water, '2026-12-01');
