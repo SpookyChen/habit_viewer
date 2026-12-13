@@ -10,3 +10,19 @@
   color: var(--muted); text-decoration: none; font-size: 15px;
 }
 .tabbar a.active { color: var(--accent); font-weight: 600; }
+.app-header { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
+.sync-badge { font-size: 12px; display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted); }
+.sync-ok { background: #dcfce7; color: #166534; }
+.sync-warn { background: #fef3c7; color: #92400e; }
+.sync-error { background: #fee2e2; color: #991b1b; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.card h2 { font-size: 16px; margin: 0 0 8px; }
+.settings label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
+.settings input { font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+button { min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hint { font-size: 13px; color: var(--muted); }
+.notice { font-size: 14px; padding: 8px 10px; border-radius: 8px; background: var(--line); }
+.notice.warn { background: #fef3c7; }
+.notice.error { background: #fee2e2; }

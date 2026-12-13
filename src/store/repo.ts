@@ -202,6 +202,14 @@ export async function observeStamps(stamps: Stamp[]): Promise<void> {
 
 export const getDirty = () => getMeta<Record<string, number>>('dirty', {});
 
+/** 匯入等非逐筆操作後，標記檔案待上傳並通知同步。 */
+export async function markDirtyPaths(paths: string[]): Promise<void> {
+  await db.transaction('rw', db.meta, async () => {
+    for (const p of paths) await markDirty(p);
+  });
+  notify();
+}
+
 export async function clearDirty(path: string, gen: number): Promise<void> {
   await db.transaction('rw', db.meta, async () => {
     const dirty = await getDirty();

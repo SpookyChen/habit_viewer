@@ -1,4 +1,9 @@
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { db } from './store/db';
+import { loadSettings } from './store/settings';
+import SettingsPage from './ui/SettingsPage';
+import SyncBadge from './ui/SyncBadge';
 import './App.css';
 
 function Placeholder({ title }: { title: string }) {
@@ -12,16 +17,32 @@ const TABS = [
   { to: '/settings', label: '設定' },
 ];
 
+/** 首次啟動（未設定同步、本機沒有任務）時導向設定頁。 */
+function FirstRunRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loadSettings()) return;
+    void db.tasks.count().then((n) => {
+      if (n === 0) navigate('/settings', { replace: true });
+    });
+  }, [navigate]);
+  return null;
+}
+
 export default function App() {
   return (
     <HashRouter>
+      <FirstRunRedirect />
       <div className="app">
+        <header className="app-header">
+          <SyncBadge />
+        </header>
         <main className="app-main">
           <Routes>
             <Route path="/" element={<Placeholder title="今天" />} />
             <Route path="/view" element={<Placeholder title="檢視" />} />
             <Route path="/tasks/*" element={<Placeholder title="任務" />} />
-            <Route path="/settings" element={<Placeholder title="設定" />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>
         <nav className="tabbar">
