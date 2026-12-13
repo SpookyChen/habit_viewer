@@ -30,13 +30,21 @@ test('days with no active task are blank', async () => {
   const cell = await screen.findByRole('button', { name: '總覽 2026-12-05' });
   expect(cell.dataset.bucket).toBe('none');
 });
-test('legend shows 5 steps', async () => {
+test('legend explains each color with its range', async () => {
   await createTask({ name: 'A', color: '#000', kind: 'binary' }, '2026-12-10');
   renderAt('/view?v=overview&r=1m', routes);
   const legend = await screen.findByTestId('overview-legend');
   expect(within(legend).getAllByTestId('legend-step')).toHaveLength(OVERVIEW_COLORS.length);
-  expect(within(legend).getByText('少')).toBeInTheDocument();
-  expect(within(legend).getByText('多')).toBeInTheDocument();
+  expect(within(legend).getAllByTestId('legend-step').map((x) => x.textContent))
+    .toEqual(['0%', '1–25%', '26–50%', '51–75%', '76–100%']);
+  expect(within(legend).getByText('有做到的任務佔幾成')).toBeInTheDocument();
+});
+test('a numeric task at a low level counts as fully done', async () => {
+  const run = await createTask({ name: '跑步', color: '#000', kind: 'number', bounds: [3, 5] }, '2026-12-01');
+  await setEntryLevel(run.id, '2026-12-05', { value: 1 });
+  renderAt('/view?v=overview&r=1m', routes);
+  const cell = await screen.findByRole('button', { name: '總覽 2026-12-05' });
+  await vi.waitFor(() => expect(cell.dataset.bucket).toBe('4'));
 });
 test('click opens DayDetail', async () => {
   await createTask({ name: 'A', color: '#000', kind: 'binary' }, '2026-12-01');

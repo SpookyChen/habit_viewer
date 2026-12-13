@@ -18,8 +18,11 @@ test('isTaskActiveOn', () => {
   expect(isTaskActiveOn(B, '2026-12-12', false)).toBe(false);
   expect(isTaskActiveOn(mkTask({ deleted: true }), '2026-12-11', true)).toBe(false);
 });
-test('dayScore averages active tasks', () => {
-  expect(dayScore([A, B], entries, '2026-12-11')).toBeCloseTo((1 / 3 + 1) / 2);
+test('dayScore is the share of active tasks done (level above 無), regardless of degree', () => {
+  expect(dayScore([A, B], entries, '2026-12-11')).toBe(1); // A 等級 1、B 有 → 2/2
+  const zero = new Map(entries);
+  zero.set(entryKey('A', '2026-12-11'), e({ taskId: 'A', date: '2026-12-11', value: 0 }));
+  expect(dayScore([A, B], zero, '2026-12-11')).toBe(0.5); // 記了 0 不算做到
   expect(dayScore([A, B], entries, '2026-12-05')).toBe(0); // 只有 B 有效且沒紀錄
   expect(dayScore([], new Map(), '2026-12-11')).toBeNull();
   expect(dayScore([mkTask({ deleted: true })], new Map(), '2026-12-11')).toBeNull();

@@ -1,6 +1,6 @@
 import { OVERVIEW_COLORS } from '../domain/colors';
 import type { DateRange, YearMonth } from '../domain/dates';
-import { dayScore, scoreBucket } from '../domain/score';
+import { OVERVIEW_LEGEND, dayScore, scoreBucket } from '../domain/score';
 import { entryKey, type DateStr, type Entry, type Task } from '../domain/types';
 import { MonthStack } from './TaskCalendar';
 
@@ -21,9 +21,13 @@ export default function OverviewCalendar({ tasks, entries, months, range, onCell
         hasNote={(d) => tasks.some((t) => !!entries.get(entryKey(t.id, d))?.note)}
       />
       <div className="legend" data-testid="overview-legend">
-        <span>少</span>
-        {OVERVIEW_COLORS.map((c) => <span key={c} className="swatch" data-testid="legend-step" style={{ background: c }} />)}
-        <span>多</span>
+        <span className="legend-title">有做到的任務佔幾成</span>
+        {OVERVIEW_COLORS.map((c, i) => (
+          <span key={c} className="legend-step" data-testid="legend-step">
+            <span className="swatch" style={{ background: c }} />
+            {OVERVIEW_LEGEND[i]}
+          </span>
+        ))}
       </div>
     </>
   );

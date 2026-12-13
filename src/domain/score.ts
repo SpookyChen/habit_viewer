@@ -1,4 +1,4 @@
-import { levelCount, levelIndex } from './levels';
+import { levelIndex } from './levels';
 import { entryKey, type DateStr, type Entry, type Task } from './types';
 
 export function isTaskActiveOn(task: Task, date: DateStr, hasEntry: boolean): boolean {
@@ -7,18 +7,21 @@ export function isTaskActiveOn(task: Task, date: DateStr, hasEntry: boolean): bo
   return date >= task.createdDate || hasEntry;
 }
 
+/** 當天有做到（等級高於「無」）的有效任務佔幾成；不論程度高低。沒有有效任務時為 null。 */
 export function dayScore(tasks: Task[], entries: Map<string, Entry>, date: DateStr): number | null {
-  let sum = 0;
+  let done = 0;
   let n = 0;
   for (const t of tasks) {
     const entry = entries.get(entryKey(t.id, date));
     if (!isTaskActiveOn(t, date, entry !== undefined)) continue;
-    const max = levelCount(t) - 1;
-    sum += max > 0 ? levelIndex(t, entry) / max : 0;
+    if (levelIndex(t, entry) > 0) done++;
     n++;
   }
-  return n === 0 ? null : sum / n;
+  return n === 0 ? null : done / n;
 }
+
+/** 總覽色階的說明文字，與 scoreBucket 的分段一致。 */
+export const OVERVIEW_LEGEND = ['0%', '1–25%', '26–50%', '51–75%', '76–100%'];
 
 export function scoreBucket(s: number | null): number | null {
   if (s === null) return null;
