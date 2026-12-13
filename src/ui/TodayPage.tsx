@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Link, useSearchParams } from 'react-router-dom';
 import { taskPalette } from '../domain/colors';
@@ -15,13 +15,13 @@ function listedOn(t: Task, date: DateStr): boolean {
   return !t.deleted && !(t.archivedDate && date >= t.archivedDate);
 }
 
+const selectAll = (input: HTMLInputElement) => input.setSelectionRange(0, input.value.length);
+
 function NumberControl({ task, entry, date }: { task: Task; entry?: Entry; date: DateStr }) {
   const value = entry?.value ?? 0;
   const step = task.step ?? 1;
   const [text, setText] = useState(String(value));
   const [editing, setEditing] = useState(false);
-  // 點進輸入框就全選，直接打字即可蓋掉原值。滑鼠／觸控放開時瀏覽器會把選取改成游標，所以擋掉聚焦後的第一次放開。
-  const justFocused = useRef(false);
   useEffect(() => {
     if (!editing) setText(String(value));
   }, [value, editing]);
@@ -42,15 +42,12 @@ function NumberControl({ task, entry, date }: { task: Task; entry?: Entry; date:
       <button type="button" aria-label={`${task.name} 減`} onClick={() => bump(-1)}>−</button>
       <input
         aria-label={`${task.name} 數值`} inputMode="decimal" value={text}
+        // 點進輸入框就全選，直接打字即可蓋掉原值。click 在瀏覽器放好游標之後才觸發，觸控與滑鼠都適用。
         onFocus={(e) => {
           setEditing(true);
-          justFocused.current = true;
-          e.currentTarget.select();
+          selectAll(e.currentTarget);
         }}
-        onMouseUp={(e) => {
-          if (justFocused.current) e.preventDefault();
-          justFocused.current = false;
-        }}
+        onClick={(e) => selectAll(e.currentTarget)}
         onChange={(e) => setText(e.target.value)} onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
