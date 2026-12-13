@@ -145,7 +145,8 @@ export const entryKey = (taskId: string, date: DateStr) => `${taskId}:${date}`;
   - `levelIndex(task: Task, entry?: Entry): number` — choice 先依 `levelRedirects` 追溯（可能連續多次，設上限 10 次防循環）再找 id；找不到則為 0
   - `validateTaskInput(input: TaskInput): string | null` — 回傳中文錯誤訊息或 `null`：名稱不可空白；number 的 `step` 必須是有限正數；`bounds` 必須嚴格遞增且 > 0；choice 至少 2 個等級、id 不重複（`TaskInput` 型別定義在 Task 5，此處以 `Pick<Task, ...>` 相同欄位宣告並由 Task 5 引用）
   - `levelLabels(task: Task): string[]`
-  - `roundToStep(value: number, step: number): number` — 依 step 的小數位數四捨五入
+  - `roundToStep(value: number, step: number): number` — 依 step 的小數位數四捨五入；**只用在 +/− 運算**，不用在等級判定
+  - `LEVEL_EPSILON = 1e-9`：等級判定時 `v >= bound - LEVEL_EPSILON` 視為達到分界，吸收浮點誤差但不改變使用者輸入的值
 
 - [ ] **Step 1: 寫失敗測試**
 
@@ -164,6 +165,10 @@ test('float drift is rounded to step', () => {
   let v = 0; for (let i = 0; i < 30; i++) v = roundToStep(v + 0.1, 0.1);
   expect(v).toBe(3);
   expect(levelIndex(run, e({ value: v }))).toBe(2);
+});
+test('direct input is compared raw, not snapped to step', () => {
+  expect(levelIndex(run, e({ value: 2.96 }))).toBe(1); // step 0.1，但不能被捨入成 3
+  expect(levelIndex(run, e({ value: 3 - 1e-12 }))).toBe(2); // 浮點誤差視為 3
 });
 test('empty bounds: any positive is level 1', () => {
   expect(levelIndex(mkTask({ kind: 'number', bounds: [] }), e({ value: 2 }))).toBe(1);
@@ -197,7 +202,7 @@ test('labels', () => {
 （`mkTask`、`e`、`L` 為測試檔內的小工廠函式，填預設欄位。）
 
 - [ ] **Step 2:** `npx vitest run tests/domain/levels.test.ts` → FAIL（模組不存在）。
-- [ ] **Step 3:** 實作 `types.ts`、`levels.ts`。`levelIndex` 對 number 型先 `roundToStep(value, step ?? 1)` 再比較。
+- [ ] **Step 3:** 實作 `types.ts`、`levels.ts`。`levelIndex` 對 number 型用原始數值搭配 `LEVEL_EPSILON` 比較。
 - [ ] **Step 4:** 同一指令 → PASS。
 - [ ] **Step 5:** Commit `feat(domain): task/entry types and level calculation`
 
@@ -299,6 +304,15 @@ test('deleted task stays deleted even if stale edit is newer', () => {
   const stale = task({ name: '改名', updatedAt: s(20) });
   expect(mergeTask(del, stale).deleted).toBe(true);
 });
+test('removed choice level is not resurrected by a newer stale task', () => {
+  const a = task({ kind: 'choice', levels: [L('n','無'), L('h','高')], levelRedirects: { m: 'h' }, updatedAt: s(10) });
+  const b = task({ kind: 'choice', name: '改名', levels: [L('n','無'), L('m','中'), L('h','高')], updatedAt: s(20) });
+  const r = mergeTask(a, b);
+  expect(r.name).toBe('改名');
+  expect(r.levels!.map(l => l.id)).toEqual(['n', 'h']);
+  expect(r.levelRedirects).toEqual({ m: 'h' });
+  expect(mergeTask(b, a)).toEqual(r);
+});
 test('mergeEntries is a union keyed by taskId:date', () => {
   const r = mergeEntries([ent({ date: '2026-12-01' })], [ent({ date: '2026-12-02' })]);
   expect(r.map(x => x.date)).toEqual(['2026-12-01', '2026-12-02']);
@@ -306,7 +320,7 @@ test('mergeEntries is a union keyed by taskId:date', () => {
 ```
 
 - [ ] **Step 2:** 執行 → FAIL。
-- [ ] **Step 3:** 實作。`Clock.now()`：`t = max(wall, last.t)`；`c = t === last.t ? last.c + 1 : 0`。`receive(s)`：`t = max(wall, last.t, s.t)`，`c` 依標準 HLC 規則更新。`mergeTask`：取 `updatedAt` 較大者；任一方 `deleted` 則結果 `deleted: true`、`updatedAt` 取兩者較大。`mergeEntry`：`value/levelId/valueAt` 依 `valueAt` 取勝；`note/noteAt` 依 `noteAt` 取勝（沒有 `noteAt` 視為最小）。
+- [ ] **Step 3:** 實作。`Clock.now()`：`t = max(wall, last.t)`；`c = t === last.t ? last.c + 1 : 0`。`receive(s)`：`t = max(wall, last.t, s.t)`，`c` 依標準 HLC 規則更新。`mergeTask`：取 `updatedAt` 較大者為基礎；任一方 `deleted` 則結果 `deleted: true`、`updatedAt` 取兩者較大；`levelRedirects` 取兩邊聯集（衝突時以 `updatedAt` 較大者的值為準），再從結果的 `levels` 濾掉所有出現在 `levelRedirects` 鍵中的 id。等級一旦刪除不可復原（重新新增會產生新 id），所以聯集是安全的。`mergeEntry`：`value/levelId/valueAt` 依 `valueAt` 取勝；`note/noteAt` 依 `noteAt` 取勝（沒有 `noteAt` 視為最小）。
 - [ ] **Step 4:** 執行 → PASS。
 - [ ] **Step 5:** Commit `feat(sync): hybrid logical clock and record merge`
 
@@ -326,7 +340,7 @@ test('mergeEntries is a union keyed by taskId:date', () => {
   - `TASKS_PATH = 'tasks.json'`；`entriesPath(date: DateStr): string` → `entries/YYYY.json`
   - `type TaskInput = Pick<Task, 'name' | 'color' | 'kind' | 'unit' | 'step' | 'bounds' | 'levels'>`
   - `createTask(input: TaskInput, today: DateStr): Promise<Task>`（`order` = 現有最大 + 1；binary 自動帶 `BINARY_LEVELS`）
-  - `createTask` 先呼叫 `validateTaskInput`，失敗時拋 `InvalidTaskError(message)`；並正規化：number 的 `bounds ?? []`、`step ?? 1`；binary 固定 `BINARY_LEVELS`；choice 未給時用 `DEFAULT_CHOICE_LEVELS()`
+  - `createTask` **先正規化、再**呼叫 `validateTaskInput`，失敗時拋 `InvalidTaskError(message)`。正規化：number 的 `bounds ?? []`、`step ?? 1`；binary 固定 `BINARY_LEVELS`；choice 未給時用 `DEFAULT_CHOICE_LEVELS()`
   - `updateTask(id: string, patch: Partial<Omit<TaskInput, 'kind'>>): Promise<void>` — 類型建立後不可變；執行期若 patch 含 `kind` 則拋錯；合併後再跑一次 `validateTaskInput`
   - `archiveTask(id: string, today: DateStr)`、`unarchiveTask(id: string)`、`deleteTask(id: string)`、`moveTask(id: string, dir: -1 | 1)`
   - `setEntryLevel(taskId: string, date: DateStr, v: { value?: number; levelId?: string }): Promise<void>`
@@ -360,6 +374,7 @@ test('clearDirty ignores stale generation', async () => {
   expect((await getDirty())['entries/2026.json']).toBeDefined();
 });
 test('removeChoiceLevel redirects instead of rewriting entries', async () => { /* 有 entry 用 'mid' → 移除 'mid' 改 'high' → task.levels 不含 'mid'、levelRedirects.mid === 'high'、levelIndex(task, entry) 等於 'high' 的索引 */ });
+test('createTask choice without levels gets defaults', async () => { /* createTask({ kind: 'choice', name: '品質', color }) → levels 為 無/低/中/高，不拋錯 */ });
 test('updateTask rejects kind change and invalid input', async () => { /* patch 含 kind → rejects；step: 0 → rejects InvalidTaskError */ });
 test('local write after observing a future remote stamp wins', async () => {
   await observeStamps([{ t: Date.now() + 3_600_000, c: 0, device: 'other' }]);
@@ -595,7 +610,7 @@ test('archive moves task to archived section', ...);
 **行為**（依規格 5.2）：
 - 標題「今天 12/13 (日)」，星期由日期計算（日一二三四五六）；有 ‹ 前一天、› 後一天（不可超過今天）、回到今天。
 - 只列出當天有效的任務（`isTaskActiveOn`），依 `order` 排序。
-- 數值型：[−] 數值 單位 [+]，依步進增減並經 `roundToStep`，下限為 0；點數值可直接輸入（`inputMode="decimal"`）。
+- 數值型：[−] 數值 單位 [+]，依步進增減並經 `roundToStep`，下限為 0；點數值可直接輸入（`inputMode="decimal"`），存入原始數值不捨入；空白、非數字、負數不儲存並還原原值。
 - 有/無、程度型：一排按鈕，目前選定者高亮；點已選定的按鈕不做事。
 - 每列右側為色塊（`taskPalette[levelIndex]`）與 ✎；✎ 展開多行文字框，失焦時儲存；有備註時 ✎ 呈實心。
 - 沒有任務時顯示「還沒有任務」與前往 `/tasks/new` 的連結。
@@ -606,6 +621,7 @@ test('archive moves task to archived section', ...);
 test('+ increments by step and updates swatch color', ...);   // step 0.5、bounds [3]：從 2.5 按 + → 顯示 3、色塊變為 palette[2]
 test('− never goes below 0', ...);
 test('typing 4.5 stores 4.5', ...);
+test('typing 2.96 with step 0.1 stores 2.96; blank or "abc" is rejected', ...);
 test('choice buttons store levelId', ...);
 test('note saved on blur and shown as filled icon', ...);
 test('cannot navigate past today', ...);
@@ -702,7 +718,7 @@ test('click opens DayDetail', ...);
 - CSP：一個只在 `apply: 'build'` 時生效的 Vite plugin，在 `transformIndexHtml` 注入 Global Constraints 中的 `<meta http-equiv="Content-Security-Policy">`（dev 模式不注入，避免擋住 HMR）。
 - `index.html`：`<meta name="apple-mobile-web-app-capable" content="yes">`、`apple-touch-icon`、`viewport` 含 `viewport-fit=cover`。
 - `InstallHint`：在 iOS Safari 且不是 standalone（`navigator.standalone !== true` 且 `matchMedia('(display-mode: standalone)')` 不成立）時顯示「請點分享 → 加入主畫面，之後都從主畫面開啟（資料與 Safari 分開保存）」，可關閉，關閉狀態存 localStorage。
-- `deploy.yml`：push 到 `main` 時 `npm ci` → `npm test` → `npm run build` → `actions/upload-pages-artifact`（`dist`）→ `actions/deploy-pages`。workflow 需 `permissions: { contents: read, pages: write, id-token: write }`，deploy job 設 `environment: { name: github-pages, url: ${{ steps.deployment.outputs.page_url }} }`，並加 `concurrency: { group: pages, cancel-in-progress: false }`。
+- `deploy.yml`：push 到 `main` 時 `actions/checkout@v4` → `actions/setup-node@v4`（`node-version: 22`、`cache: npm`）→ `actions/configure-pages@v5` → `npm ci` → `npm test` → `npm run build` → `actions/upload-pages-artifact`（`dist`）→ `actions/deploy-pages`。workflow 需 `permissions: { contents: read, pages: write, id-token: write }`，deploy job 設 `environment: { name: github-pages, url: ${{ steps.deployment.outputs.page_url }} }`，並加 `concurrency: { group: pages, cancel-in-progress: false }`。
 - `docs/setup-github.md`：(1) 建立公開 repo `habit_viewer` 並 push；(2) Settings → Pages → Source 選 GitHub Actions；(3) 建立私人 repo `habit-data`，勾選 Add a README；(4) 建立 fine-grained token：Repository access 只選 `habit-data`，Permissions → Contents: Read and write，到期日自訂；(5) 手機開網址 → 加入主畫面 → 在主畫面 App 的設定頁貼 token；電腦同樣設定一次。
 
 - [ ] **Step 1: 寫失敗測試**
