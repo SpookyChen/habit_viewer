@@ -3,6 +3,8 @@ import { HashRouter, NavLink, Route, Routes, useNavigate } from 'react-router-do
 import { db } from './store/db';
 import { loadSettings } from './store/settings';
 import SettingsPage from './ui/SettingsPage';
+import TaskEditor from './ui/TaskEditor';
+import TasksPage from './ui/TasksPage';
 import SyncBadge from './ui/SyncBadge';
 import './App.css';
 
@@ -41,7 +43,9 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Placeholder title="今天" />} />
             <Route path="/view" element={<Placeholder title="檢視" />} />
-            <Route path="/tasks/*" element={<Placeholder title="任務" />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/new" element={<TaskEditor />} />
+            <Route path="/tasks/:id" element={<TaskEditor />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>
         </main>
