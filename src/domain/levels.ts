@@ -49,9 +49,9 @@ export function levelIndex(task: Task, entry?: Entry): number {
 }
 
 function decimals(step: number): number {
-  const s = String(step);
-  if (s.includes('e-')) return Number(s.split('e-')[1]);
-  return s.includes('.') ? s.split('.')[1].length : 0;
+  const [mantissa, exp] = String(step).split('e');
+  const frac = mantissa.includes('.') ? mantissa.split('.')[1].length : 0;
+  return Math.max(0, frac - Number(exp ?? 0));
 }
 
 export function roundToStep(value: number, step: number): number {

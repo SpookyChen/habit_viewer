@@ -61,3 +61,8 @@ test('labels', () => {
   expect(levelLabels(mkTask({ kind: 'binary', levels: BINARY_LEVELS }))).toEqual(['無', '有']);
   expect(levelLabels(mkTask({ kind: 'number', bounds: [4, 7] }))).toEqual(['無', '0–4', '4–7', '7 以上']);
 });
+test('roundToStep handles scientific-notation steps', () => {
+  expect(roundToStep(1.25e-7, 1.25e-7)).toBe(1.25e-7);
+  expect(roundToStep(2.5e-7, 1.25e-7)).toBe(2.5e-7);
+  expect(roundToStep(0.30000000000000004, 0.1)).toBe(0.3);
+});

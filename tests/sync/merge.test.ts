@@ -1,3 +1,4 @@
+import { levelIndex } from '../../src/domain/levels';
 import { mergeEntries, mergeEntry, mergeTask, mergeTasks } from '../../src/sync/merge';
 import { ent, L, s, task } from '../helpers/factories';
 
@@ -48,4 +49,28 @@ test('mergeEntries is a union keyed by taskId:date', () => {
 });
 test('mergeTasks sorted by id', () => {
   expect(mergeTasks([task({ id: 'b' })], [task({ id: 'a' })]).map((t) => t.id)).toEqual(['a', 'b']);
+});
+
+test('concurrent level deletions that redirect to each other keep one level', () => {
+  const base = [L('n', '無'), L('m', '中'), L('h', '高')];
+  const a = task({ kind: 'choice', levels: [base[0], base[2]], levelRedirects: { m: 'h' }, updatedAt: s(10, 0, 'A') });
+  const b = task({ kind: 'choice', levels: [base[0], base[1]], levelRedirects: { h: 'm' }, updatedAt: s(10, 0, 'B') });
+  const r = mergeTask(a, b);
+  expect(mergeTask(b, a)).toEqual(r);
+  const surviving = r.levels!.map((l) => l.id);
+  expect(surviving).toContain('n');
+  expect(surviving.filter((id) => id === 'm' || id === 'h')).toHaveLength(1);
+  // 兩個舊等級都解析到存活的那一個，而不是「無」
+  const t = { ...r };
+  expect(levelIndex(t, ent({ levelId: 'm' }))).toBe(1);
+  expect(levelIndex(t, ent({ levelId: 'h' }))).toBe(1);
+});
+test('merge is commutative when stamps are identical', () => {
+  const st = s(1, 0, 'd');
+  expect(mergeTask(task({ name: 'A', updatedAt: st }), task({ name: 'B', updatedAt: st })))
+    .toEqual(mergeTask(task({ name: 'B', updatedAt: st }), task({ name: 'A', updatedAt: st })));
+  expect(mergeEntry(ent({ value: 1, valueAt: st }), ent({ value: 2, valueAt: st })))
+    .toEqual(mergeEntry(ent({ value: 2, valueAt: st }), ent({ value: 1, valueAt: st })));
+  expect(mergeEntry(ent({ note: 'x', noteAt: st }), ent({ note: 'y', noteAt: st })))
+    .toEqual(mergeEntry(ent({ note: 'y', noteAt: st }), ent({ note: 'x', noteAt: st })));
 });
