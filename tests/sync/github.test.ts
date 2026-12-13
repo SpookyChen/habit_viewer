@@ -69,3 +69,12 @@ test('getFile falls back to raw media type for files over 1 MB', async () => {
   expect(r).toEqual({ text: '{"version":1,"entries":[]}', sha: 'big' });
   expect(f.mock.calls[1][1].headers.Accept).toBe('application/vnd.github.raw+json');
 });
+
+test('auth errors carry a specific Chinese message', async () => {
+  const mk = (r: Response) => new GitHubClient(cfg, vi.fn(() => Promise.resolve(r)));
+  await expect(mk(res(401, { message: 'Bad credentials' })).getFile('a')).rejects.toThrow('Token 無效或已過期');
+  await expect(mk(res(403, { message: 'Resource not accessible by personal access token' })).putFile('a', 'b', undefined, 'm'))
+    .rejects.toThrow('Token 權限不足：需要 habit-data 的 Contents「Read and write」');
+  await expect(mk(res(404, { message: 'Not Found' })).putFile('a', 'b', undefined, 'm'))
+    .rejects.toThrow('找不到資料 repo');
+});

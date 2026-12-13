@@ -59,7 +59,7 @@ export function startSync(deps: { remoteFactory?: (s: Settings) => RemoteStore; 
       } catch (err) {
         if (err instanceof NetworkError || (typeof navigator !== 'undefined' && navigator.onLine === false))
           setState({ status: 'offline', lastError: undefined });
-        else if (err instanceof AuthError) setState({ status: 'error', lastError: 'Token 無效或權限不足' });
+        else if (err instanceof AuthError) setState({ status: 'error', lastError: err.message || 'Token 無效或權限不足' });
         else setState({ status: 'error', lastError: err instanceof Error ? err.message : String(err) });
       }
     } finally {

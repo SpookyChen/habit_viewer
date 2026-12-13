@@ -52,10 +52,10 @@ test('network error → offline with pending count', async () => {
 });
 test('auth error → error with message', async () => {
   saveSettings({ token: 't', owner: 'o', repo: 'r' });
-  remote.failWith(new AuthError('bad'));
+  remote.failWith(new AuthError('Token 無效或已過期'));
   start();
   await vi.waitFor(() => expect(getSyncState().status).toBe('error'));
-  expect(getSyncState().lastError).toBe('Token 無效或權限不足');
+  expect(getSyncState().lastError).toBe('Token 無效或已過期');
 });
 test('online event triggers sync', async () => {
   saveSettings({ token: 't', owner: 'o', repo: 'r' });

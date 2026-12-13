@@ -62,7 +62,8 @@
 
 | 狀況 | 處理 |
 |---|---|
-| 顯示「同步錯誤：Token 無效或權限不足」 | token 過期、貼錯，或權限沒有勾 Contents: Read and write。重新產生後再貼上。 |
-| 顯示「找不到資料 repo」 | 確認帳號、repo 名稱正確，且 token 的 Repository access 有選到 `habit-data`。 |
+| 顯示「Token 無效或已過期」 | token 貼錯（應以 `github_pat_` 開頭）或已過期。重新產生後再貼上。 |
+| 顯示「Token 權限不足」 | 到 GitHub 的 token 頁面編輯：Permissions → Contents 改成 **Read and write**，存檔後回 App 按「儲存並同步」（不必重新產生）。 |
+| 顯示「找不到資料 repo」 | 帳號要填 GitHub 使用者名稱（不是 email）、repo 填 `habit-data`，且 token 的 Repository access 有選到 `habit-data`。 |
 | 顯示「資料檔格式錯誤，已停止同步」 | `habit-data` 裡的 JSON 檔被手動改壞了。到 repo 的 commit 歷史把該檔案還原到上一個版本。 |
 | 換了新手機 | 依「iPhone」步驟重新設定，App 會從 GitHub 下載全部歷史資料。 |

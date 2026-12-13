@@ -60,7 +60,8 @@ export class GitHubClient implements RemoteStore {
     const msg = await r.text().then((t) => {
       try { return String(JSON.parse(t).message ?? t); } catch { return t; }
     });
-    if (r.status === 401 || r.status === 403) throw new AuthError(msg);
+    if (r.status === 401) throw new AuthError(`Token 無效或已過期（${msg}）`);
+    if (r.status === 403) throw new AuthError(`Token 權限不足：需要 habit-data 的 Contents「Read and write」（${msg}）`);
     if (r.status === 409 || (r.status === 422 && msg.includes('sha'))) throw new ConflictError(msg);
     throw new RemoteError(`${r.status} ${msg}`);
   }
@@ -91,7 +92,7 @@ export class GitHubClient implements RemoteStore {
     const body: Record<string, string> = { message, content: encodeUtf8Base64(text) };
     if (sha) body.sha = sha;
     const r = await this.call(path, { method: 'PUT', body: JSON.stringify(body) });
-    if (!r) throw new AuthError('找不到資料 repo，或 token 沒有該 repo 的權限');
+    if (!r) throw new AuthError('找不到資料 repo：請確認帳號與 repo 名稱，以及 token 的 Repository access 有選到這個 repo');
     const j = await r.json();
     return { sha: String(j.content.sha) };
   }
