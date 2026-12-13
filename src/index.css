@@ -1,0 +1,11 @@
+:root {
+  --bg: #f8fafc; --surface: #ffffff; --line: #e2e8f0;
+  --text: #0f172a; --muted: #64748b; --accent: #2563eb;
+  font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+  color: var(--text); background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 20px; margin: 4px 0 12px; }
+button { font: inherit; }
