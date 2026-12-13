@@ -128,17 +128,17 @@ export const unarchiveTask = (id: string) =>
 export const deleteTask = (id: string) => patchTask(id, (t) => ({ ...t, deleted: true }));
 
 export async function moveTask(id: string, dir: -1 | 1): Promise<void> {
-  const list = (await db.tasks.toArray())
-    .filter((t) => !t.deleted && !t.archivedDate)
-    .sort((a, b) => a.order - b.order);
-  const i = list.findIndex((t) => t.id === id);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= list.length) return;
+  // 在寫入的 transaction 內讀取最新資料，只改 order，避免用舊快照蓋掉其他欄位
   await localWrite(
     () => [TASKS_PATH],
     async (now) => {
-      const a = list[i];
-      const b = list[j];
+      const list = (await db.tasks.toArray())
+        .filter((t) => !t.deleted && !t.archivedDate)
+        .sort((a, b) => a.order - b.order);
+      const i = list.findIndex((t) => t.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      const [a, b] = [list[i], list[j]];
       await db.tasks.put({ ...a, order: b.order, updatedAt: now() });
       await db.tasks.put({ ...b, order: a.order, updatedAt: now() });
     },

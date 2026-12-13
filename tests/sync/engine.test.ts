@@ -126,3 +126,17 @@ test('malformed remote file is not overwritten', async () => {
   await expect(syncOnce(remote)).rejects.toThrow();
   expect(remote.files.get('tasks.json')!.text).toBe('not json');
 });
+test('remote file with an invalid record is rejected and nothing is applied', async () => {
+  const t = await createTask(numInput, '2026-12-13');
+  await syncOnce(remote);
+  const bad = { ...(await db.tasks.get(t.id))!, name: '壞資料', updatedAt: { t: 'bad', c: 0, device: 'x' } };
+  remote.files.set('tasks.json', { text: JSON.stringify({ version: 1, tasks: [bad] }), sha: 'zzz' });
+  await expect(syncOnce(remote)).rejects.toThrow(/格式錯誤/);
+  expect((await db.tasks.get(t.id))!.name).toBe('跑步');
+});
+test('entry with invalid date is rejected', async () => {
+  remote.seed('tasks.json', [taskA]);
+  remote.files.set('entries/2026.json', { text: JSON.stringify({ version: 1, entries: [{ taskId: 'A', date: '2026/12/01', valueAt: s(1) }] }), sha: 'q' });
+  await expect(syncOnce(remote)).rejects.toThrow(/格式錯誤/);
+  expect(await db.entries.count()).toBe(0);
+});

@@ -4,6 +4,7 @@ import {
 } from '../store/repo';
 import { canonicalJson } from './canonical';
 import { ConflictError, RemoteError, type RemoteStore } from './github';
+import { isEntry, isTask } from './validate';
 
 const MAX_ATTEMPTS = 3;
 const ENTRIES_DIR = 'entries';
@@ -22,7 +23,8 @@ export function parseFile(path: string, text: string): Task[] | Entry[] {
   }
   const key = path === TASKS_PATH ? 'tasks' : 'entries';
   const recs = (j as Record<string, unknown>)?.[key];
-  if ((j as { version?: unknown })?.version !== 1 || !Array.isArray(recs))
+  const valid = path === TASKS_PATH ? isTask : isEntry;
+  if ((j as { version?: unknown })?.version !== 1 || !Array.isArray(recs) || !recs.every(valid))
     throw new RemoteError(`資料檔 ${path} 格式錯誤，已停止同步以免覆蓋`);
   return recs as Task[] | Entry[];
 }

@@ -34,3 +34,8 @@ test('import merges rather than overwrites newer local data', async () => {
 test('import rejects invalid json', async () => {
   await expect(importAll('{"version":2}')).rejects.toThrow();
 });
+test('import with an invalid record is rejected and nothing is applied', async () => {
+  const bad = JSON.stringify({ version: 1, tasks: [], entries: [{ taskId: 'A', date: '2026-12-01', value: 1, valueAt: { t: NaN, c: 0, device: 'x' } }] });
+  await expect(importAll(bad.replace('null', '"x"'))).rejects.toThrow();
+  expect(await db.entries.count()).toBe(0);
+});

@@ -38,15 +38,16 @@ export class GitHubClient implements RemoteStore {
     return `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${p}`;
   }
 
-  private async call(path: string, init: { method?: string; body?: string } = {}): Promise<Response | null> {
+  private async call(path: string, init: { method?: string; body?: string; accept?: string } = {}): Promise<Response | null> {
     let r: Response;
     try {
       r = await this.fetchFn(this.url(path), {
-        ...init,
+        method: init.method,
+        body: init.body,
         cache: 'no-store',
         headers: {
           Authorization: `Bearer ${this.cfg.token}`,
-          Accept: 'application/vnd.github+json',
+          Accept: init.accept ?? 'application/vnd.github+json',
           'X-GitHub-Api-Version': '2022-11-28',
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
         },
@@ -68,6 +69,13 @@ export class GitHubClient implements RemoteStore {
     const r = await this.call(path);
     if (!r) return null;
     const j = await r.json();
+    if (j.encoding === 'none' || (!j.content && j.size > 0)) {
+      // 超過 1 MB 的檔案不會內嵌內容：改用 raw 格式取內容，sha 沿用上面的中繼資料。
+      // 若兩次請求之間檔案被改，之後帶舊 sha 的 PUT 會衝突並重試，不會遺失資料。
+      const raw = await this.call(path, { accept: 'application/vnd.github.raw+json' });
+      if (!raw) return null;
+      return { text: await raw.text(), sha: String(j.sha) };
+    }
     return { text: decodeUtf8Base64(j.content ?? ''), sha: String(j.sha) };
   }
 

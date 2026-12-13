@@ -1,16 +1,22 @@
 import type { Entry, Stamp, Task } from '../domain/types';
+import { isEntry, isTask } from '../sync/validate';
 import { db } from './db';
-import { TASKS_PATH, applyRemote, entriesPath, localRecords, markDirtyPaths, observeStamps } from './repo';
+import { TASKS_PATH, applyRemote, entriesPath, markDirtyPaths, observeStamps } from './repo';
 
 export async function exportAll(): Promise<string> {
-  const tasks = (await localRecords(TASKS_PATH)) as Task[];
-  const entries = (await db.entries.toArray()).map(({ key: _k, ...e }) => e);
+  // 同一個唯讀 transaction：任務與紀錄是同一時間點的快照
+  const [tasks, rows] = await db.transaction('r', db.tasks, db.entries, () =>
+    Promise.all([db.tasks.toArray(), db.entries.toArray()]),
+  );
+  tasks.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const entries = rows.map(({ key: _k, ...e }) => e);
   return JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), tasks, entries }, null, 1);
 }
 
 export async function importAll(json: string): Promise<void> {
   const data = JSON.parse(json);
-  if (data?.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.entries))
+  if (data?.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.entries)
+    || !data.tasks.every(isTask) || !data.entries.every(isEntry))
     throw new Error('不是有效的備份檔');
   const tasks = data.tasks as Task[];
   const entries = data.entries as Entry[];

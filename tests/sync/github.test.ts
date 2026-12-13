@@ -61,3 +61,11 @@ test('path segments are encoded', async () => {
   await new GitHubClient({ token: 't', owner: 'o', repo: 'r' }, f).getFile('dir/a b.json');
   expect(f.mock.calls[0][0]).toBe('https://api.github.com/repos/o/r/contents/dir/a%20b.json');
 });
+test('getFile falls back to raw media type for files over 1 MB', async () => {
+  const f = vi.fn()
+    .mockResolvedValueOnce(res(200, { sha: 'big', content: '', encoding: 'none', size: 1_500_000 }))
+    .mockResolvedValueOnce(new Response('{"version":1,"entries":[]}', { status: 200 }));
+  const r = await new GitHubClient(cfg, f).getFile('entries/2026.json');
+  expect(r).toEqual({ text: '{"version":1,"entries":[]}', sha: 'big' });
+  expect(f.mock.calls[1][1].headers.Accept).toBe('application/vnd.github.raw+json');
+});

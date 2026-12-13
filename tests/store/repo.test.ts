@@ -157,3 +157,13 @@ test('onLocalChange fires on writes but not on applyRemote', async () => {
   expect(cb).toHaveBeenCalledTimes(1);
   off();
 });
+
+test('moveTask does not overwrite a concurrent rename', async () => {
+  const a = await createTask({ ...numInput, name: 'a' }, '2026-12-01');
+  const b = await createTask({ ...numInput, name: 'b' }, '2026-12-01');
+  const move = moveTask(b.id, -1);
+  await updateTask(a.id, { name: 'a 改名' });
+  await move;
+  expect((await db.tasks.get(a.id))!.name).toBe('a 改名');
+  expect((await db.tasks.get(b.id))!.order).toBeLessThan((await db.tasks.get(a.id))!.order);
+});
